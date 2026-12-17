@@ -52,8 +52,15 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;backgrou
 #hitm.on{animation:hm .35s}
 @keyframes hm{0%{opacity:1;transform:scale(1.4)}100%{opacity:0;transform:scale(1)}}
 
-/* HUD */
-.hud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 12px 0;display:flex;gap:10px;pointer-events:none}
+/* HUD limpo: só a sua vida, fina, embaixo */
+#life{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 10px);transform:translateX(-50%);width:min(36vw,320px);display:flex;align-items:center;gap:8px;pointer-events:none;z-index:2}
+#life span{font-size:13px;font-weight:700;text-shadow:0 1px 3px #000;min-width:30px;text-align:right}
+#life .track{flex:1;height:7px;border-radius:4px;background:rgba(0,0,0,.45);overflow:hidden;display:flex;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+#life i{display:block;height:100%;transition:width .25s}
+#meHp{background:#4cd964}#meSh{background:var(--cyan)}
+#life.low #meHp{background:var(--red)}
+.hud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 12px) 0 calc(env(safe-area-inset-left) + 12px);display:flex;justify-content:space-between;gap:70px;pointer-events:none}
+.hud .card{flex:0 1 240px}
 .card{flex:1;background:var(--panel);border-radius:12px;padding:8px 10px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .card .n{display:flex;justify-content:space-between;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden}
 .card .n span:last-child{color:#ccc;font-weight:500}
@@ -61,32 +68,40 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;backgrou
 .bar i{display:block;height:100%;transition:width .25s}
 .sh i{background:var(--cyan)}.hp i{background:var(--red)}
 .card.me .hp i{background:#4cd964}
-#net{position:absolute;top:calc(env(safe-area-inset-top) + 74px);left:12px;font-size:12px;color:#ddd;background:var(--panel);padding:3px 8px;border-radius:8px;pointer-events:none}
-#feed{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 74px);text-align:right;font-size:13px;pointer-events:none;max-width:60%}
+#net{position:absolute;top:calc(env(safe-area-inset-top) + 8px);font-size:11px!important;opacity:.8;left:calc(env(safe-area-inset-left) + 12px);font-size:12px;color:#ddd;background:var(--panel);padding:3px 8px;border-radius:8px;pointer-events:none}
+#feed{position:absolute;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 8px);text-align:right;font-size:13px;pointer-events:none;max-width:60%}
 #feed div{background:var(--panel);padding:3px 8px;border-radius:8px;margin-bottom:4px;animation:fd 4s forwards}
 @keyframes fd{0%,80%{opacity:1}100%{opacity:0}}
 #dmg{position:absolute;left:50%;top:42%;transform:translateX(-50%);font-size:34px;font-weight:700;pointer-events:none;text-shadow:0 2px 4px #000;opacity:0}
 #dmg.on{animation:dm .8s ease-out}
 @keyframes dm{0%{opacity:1;transform:translate(-50%,0) scale(1.3)}100%{opacity:0;transform:translate(-50%,-60px) scale(1)}}
 
-/* arma + mão */
-#gun{position:absolute;right:-12%;bottom:-4%;width:min(100vw,540px);pointer-events:none;transform-origin:85% 100%;transform:rotate(-16deg);transition:transform .12s ease-out}
-#gun.kick{transform:translate(4%,6%) rotate(-10deg);transition:transform .03s}
-#gun.reload{transform:translate(6%,40%) rotate(6deg);transition:transform .35s}
+/* pistola */
+#gun{position:absolute;right:9%;bottom:-16%;height:min(88vh,70vw);width:auto;pointer-events:none;transform-origin:80% 100%;transition:transform .1s ease-out}
+#gun.kick{transform:translate(3%,7%) rotate(5deg);transition:transform .03s}
+#gun.reload{transform:translate(8%,45%) rotate(-20deg);transition:transform .3s}
 #flash{opacity:0}
 #gun.kick #flash{opacity:1}
 
-/* botões */
-#fire{position:absolute;left:18px;bottom:calc(env(safe-area-inset-bottom) + 26px);width:108px;height:108px;border-radius:50%;border:3px solid rgba(255,255,255,.8);background:rgba(255,45,61,.55);color:#fff;font-weight:700;font-size:15px;display:grid;place-items:center;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
-#fire:active{transform:scale(.94);background:rgba(255,45,61,.85)}
-#fire svg{width:48px;height:48px}
-#ammo{position:absolute;left:140px;bottom:calc(env(safe-area-inset-bottom) + 40px);font-size:30px;font-weight:700;text-shadow:0 2px 4px #000;pointer-events:none}
+/* botões: celular deitado, polegar direito atira */
+.fireB{position:absolute;width:96px;height:96px;border-radius:50%;border:3px solid rgba(255,255,255,.85);background:rgba(255,45,61,.5);display:grid;place-items:center;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);padding:0}
+.fireB:active,.fireB.on{transform:scale(.92);background:rgba(255,45,61,.85)}
+.fireB svg{width:44px;height:44px}
+#fire{right:calc(env(safe-area-inset-right) + 18px);bottom:52%}
+#fire2{left:calc(env(safe-area-inset-left) + 22px);bottom:40%;width:80px;height:80px}
+#ammo{position:absolute;left:calc(env(safe-area-inset-left) + 22px);bottom:calc(env(safe-area-inset-bottom) + 16px);font-size:30px;font-weight:700;text-shadow:0 2px 4px #000;pointer-events:none}
 #ammo small{font-size:16px;color:#ccc}
-#rel{position:absolute;left:18px;bottom:calc(env(safe-area-inset-bottom) + 146px);height:40px;padding:0 14px;border-radius:20px;border:2px solid rgba(255,255,255,.7);background:var(--panel);color:#fff;font-weight:700;font-size:14px}
-#menuB{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 104px);width:40px;height:40px;border-radius:50%;border:0;background:var(--panel);color:#fff;font-size:18px}
-#manual{position:absolute;left:18px;bottom:calc(env(safe-area-inset-bottom) + 196px);display:flex;gap:8px}
+#rel{position:absolute;left:calc(env(safe-area-inset-left) + 112px);bottom:calc(env(safe-area-inset-bottom) + 20px);height:40px;padding:0 14px;border-radius:20px;border:2px solid rgba(255,255,255,.7);background:var(--panel);color:#fff;font-weight:700;font-size:14px}
+#tools{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);opacity:.75;display:flex;gap:8px}
+#tools button{width:40px;height:40px;border-radius:50%;border:0;background:var(--panel);color:#fff;font-size:17px;display:grid;place-items:center;padding:0}
+#manual{position:absolute;left:calc(env(safe-area-inset-left) + 22px);bottom:calc(env(safe-area-inset-bottom) + 70px);display:flex;gap:8px}
 #manual button{height:40px;padding:0 12px;border-radius:20px;border:2px solid rgba(255,255,255,.7);background:var(--panel);color:#fff;font-weight:700;font-size:13px}
-#ai{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 6px);transform:translateX(-50%);font-size:11px;color:#ccc;pointer-events:none;white-space:nowrap}
+#tip{position:absolute;inset:0;z-index:15;background:rgba(0,0,0,.88);display:grid;place-items:center;text-align:center;padding:24px}
+#tip h3{font-size:26px;margin:0 0 8px}#tip p{color:#ccc;margin:0 0 14px;line-height:1.45}
+#tip .btn{max-width:300px;margin:10px auto 0}
+.rot{font-size:54px;display:inline-block;animation:rot 2s infinite}
+@keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
+#ai{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 56px);transition:opacity 1s;transform:translateX(-50%);font-size:11px;color:#ccc;pointer-events:none;white-space:nowrap}
 
 /* fim */
 #over{position:absolute;inset:0;background:rgba(0,0,0,.8);display:grid;place-items:center;text-align:center;z-index:10;padding:24px}
@@ -114,7 +129,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;backgrou
       <button class="btn alt" id="bCancel" type="button">Cancelar</button>
     </div>
     <div id="msg"></div>
-    <div class="tips">Corpo tira 15, cabeça tira 35. O escudo absorve primeiro. 30 balas por pente. A mira fica vermelha quando está em cima de alguém e amarela na cabeça.<br><br>Dica: no Safari, toque em Compartilhar › Adicionar à Tela de Início pra jogar em tela cheia.</div>
+    <div class="tips">Segure o celular deitado, como uma arma. Corpo tira 15, cabeça tira 35. O escudo absorve primeiro. 30 balas por pente. A mira fica vermelha quando está em cima de alguém e amarela na cabeça.<br><br>Dica: no Safari, toque em Compartilhar › Adicionar à Tela de Início pra jogar em tela cheia.</div>
   </div>
 </div>
 
@@ -123,62 +138,58 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;backgrou
   <canvas id="fx"></canvas>
   <div id="hurt"></div>
 
-  <div class="hud">
-    <div class="card me"><div class="n"><span id="meN">Você</span><span id="meV">200</span></div><div class="bar sh"><i id="meSh" style="width:100%"></i></div><div class="bar hp"><i id="meHp" style="width:100%"></i></div></div>
-    <div class="card"><div class="n"><span id="opN">Adversário</span><span id="opV">200</span></div><div class="bar sh"><i id="opSh" style="width:100%"></i></div><div class="bar hp"><i id="opHp" style="width:100%"></i></div></div>
-  </div>
+  <div id="life"><span id="meV">200</span><div class="track"><i id="meHp"></i><i id="meSh"></i></div></div>
   <div id="net">offline</div>
   <div id="feed"></div>
-  <button id="menuB" type="button" aria-label="Menu">☰</button>
+  <div id="tools"><button id="fsB" type="button" aria-label="Tela cheia">⛶</button><button id="sndB" type="button" aria-label="Som">🔊</button><button id="menuB" type="button" aria-label="Sair">✕</button></div>
 
   <div id="cross"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><i class="e"></i></div>
   <svg id="hitm" viewBox="0 0 44 44"><path d="M4 4l12 12M40 4L28 16M4 40l12-12M40 40L28 28" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
   <div id="dmg"></div>
 
-  <!-- arma e mão (desenho original) -->
-  <svg id="gun" viewBox="0 0 400 300" aria-hidden="true">
-    <g id="flash" transform="translate(70 92)">
-      <path d="M0 0l-46-18 30 14-52 0 52 8-40 22 48-14 6 0z" fill="#ffd23f"/>
-      <circle r="14" fill="#fff6c0"/>
+  <!-- pistola em primeira pessoa (desenho original) -->
+  <svg id="gun" viewBox="0 0 300 300" aria-hidden="true">
+    <g id="flash" transform="translate(96 66)">
+      <path d="M0 0 L-70 -40 L-28 -4 L-84 6 L-26 14 L-52 52 L-6 18 L4 30 L10 2Z" fill="#ffd23f"/>
+      <circle r="16" fill="#fff4b8"/>
     </g>
-    <!-- braço / manga -->
-    <path d="M250 300 L300 175 Q330 160 360 180 L400 220 L400 300Z" fill="#2b2f36"/>
-    <path d="M300 175 Q330 160 360 180 L352 196 Q326 180 304 192Z" fill="#3a3f48"/>
-    <!-- coronha e corpo -->
-    <path d="M300 150 L400 170 L400 215 L330 196 Z" fill="#1c1c22"/>
-    <path d="M110 88 L300 96 Q320 98 322 116 L322 150 Q320 168 300 168 L150 160 Q130 158 128 140 L120 112 Z" fill="#2a2a31"/>
-    <path d="M118 96 L300 102 L300 112 L120 106 Z" fill="#3d3d47"/>
-    <!-- trilho e mira holográfica -->
-    <rect x="190" y="72" width="70" height="22" rx="4" fill="#15151a"/>
-    <rect x="196" y="66" width="10" height="10" fill="#15151a"/><rect x="244" y="66" width="10" height="10" fill="#15151a"/>
-    <rect x="200" y="76" width="50" height="10" rx="2" fill="#ff2d3d" opacity=".55"/>
-    <!-- cano -->
-    <rect x="62" y="98" width="62" height="14" rx="3" fill="#18181d"/>
-    <rect x="56" y="96" width="14" height="18" rx="2" fill="#0f0f13"/>
-    <!-- guarda-mão -->
-    <path d="M120 112 L200 114 L198 150 L132 146 Q124 144 124 136Z" fill="#33333c"/>
-    <path d="M136 120h50M136 130h50M138 140h46" stroke="#22222a" stroke-width="3"/>
-    <!-- carregador -->
-    <path d="M226 160 L262 162 L270 236 L238 240 Z" fill="#1a1a20"/>
-    <path d="M232 170 L258 171" stroke="#2e2e36" stroke-width="3"/>
+    <!-- manga e pulso -->
+    <path d="M176 300 L214 236 Q250 214 286 232 L300 246 L300 300Z" fill="#2a2e36"/>
+    <path d="M214 236 Q250 214 286 232 L280 246 Q248 232 220 250Z" fill="#3a3f49"/>
+    <!-- empunhadura -->
+    <path d="M178 176 L236 186 L254 262 L204 272 Z" fill="#17181c"/>
+    <path d="M190 196 L234 203M194 214 L238 221M198 232 L242 239" stroke="#26272d" stroke-width="4"/>
+    <!-- ferrolho: lado esquerdo (sombra) -->
+    <path d="M100 74 L196 150 L196 186 L100 90 Z" fill="#26282f"/>
+    <!-- ferrolho: topo -->
+    <path d="M100 74 L114 66 L246 148 L196 150 Z" fill="#4b4e58"/>
+    <path d="M116 78 L216 142" stroke="#5d606c" stroke-width="3"/>
+    <!-- traseira do ferrolho (perto do olho) -->
+    <path d="M196 150 L246 148 L248 186 L196 186 Z" fill="#1c1d22"/>
+    <path d="M204 156h10v24h-10zM230 156h10v24h-10z" fill="#25262c"/>
+    <!-- massa de mira traseira e alça -->
+    <path d="M198 140 L214 138 L214 150 L198 150 Z M230 138 L246 137 L246 148 L230 149 Z" fill="#101114"/>
+    <circle cx="206" cy="143" r="2.5" fill="#3fd0ff"/><circle cx="238" cy="142" r="2.5" fill="#3fd0ff"/>
+    <!-- massa de mira da frente -->
+    <path d="M104 64 L112 60 L114 70 L106 72 Z" fill="#101114"/><circle cx="109" cy="64" r="2.2" fill="#ff2d3d"/>
+    <!-- boca do cano -->
+    <path d="M94 76 L106 70 L108 88 L96 94 Z" fill="#0b0b0d"/><circle cx="101" cy="82" r="4" fill="#000"/>
     <!-- detalhe laranja -->
-    <rect x="270" y="118" width="40" height="8" rx="3" fill="#ff7a1a"/>
-    <!-- mão de baixo (apoio) -->
-    <path d="M150 148 Q160 132 182 136 Q204 140 206 156 Q206 176 186 182 Q160 186 150 170 Z" fill="#c98a5e"/>
-    <path d="M160 146 Q168 140 178 142M162 156 Q172 150 184 152" stroke="#a86c45" stroke-width="3" fill="none" stroke-linecap="round"/>
-    <path d="M150 170 L120 250 L190 270 L200 178Z" fill="#2b2f36"/>
-    <!-- mão do gatilho -->
-    <path d="M286 140 Q300 128 318 136 Q336 146 334 168 Q330 190 308 194 Q288 196 280 180 Z" fill="#d29466"/>
-    <path d="M286 150 Q276 156 280 166" stroke="#a86c45" stroke-width="4" fill="none" stroke-linecap="round"/>
-    <path d="M296 146 Q306 142 318 148" stroke="#a86c45" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M150 112 L190 140 L190 146 L150 118 Z" fill="#ff7a1a"/>
+    <!-- mão -->
+    <path d="M186 178 Q176 196 182 222 Q192 258 226 262 Q258 262 262 230 L256 196 Q250 180 236 180 Z" fill="#c98a5e"/>
+    <path d="M160 160 Q172 156 190 166 L206 180 Q196 188 182 182 Q168 174 160 168 Z" fill="#d29466"/>
+    <path d="M190 206 Q206 204 226 210M192 224 Q210 224 232 230M196 242 Q212 244 234 248" stroke="#a86c45" stroke-width="3" fill="none" stroke-linecap="round"/>
   </svg>
 
-  <button id="fire" type="button" aria-label="Atirar"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="15" fill="none" stroke="#fff" stroke-width="3"/><path d="M24 2v12M24 34v12M2 24h12M34 24h12" stroke="#fff" stroke-width="3"/><circle cx="24" cy="24" r="3" fill="#fff"/></svg></button>
+  <button id="fire" class="fireB" type="button" aria-label="Atirar"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="15" fill="none" stroke="#fff" stroke-width="3"/><path d="M24 2v12M24 34v12M2 24h12M34 24h12" stroke="#fff" stroke-width="3"/><circle cx="24" cy="24" r="3" fill="#fff"/></svg></button>
+  <button id="fire2" class="fireB" type="button" aria-label="Atirar"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="15" fill="none" stroke="#fff" stroke-width="3"/><path d="M24 2v12M24 34v12M2 24h12M34 24h12" stroke="#fff" stroke-width="3"/><circle cx="24" cy="24" r="3" fill="#fff"/></svg></button>
   <button id="rel" type="button">RECARREGAR</button>
   <div id="ammo">30<small>/30</small></div>
   <div id="manual" class="hide"><button id="mHead" type="button">Pegou cabeça</button><button id="mBody" type="button">Pegou corpo</button></div>
   <div id="ai">Carregando a mira inteligente…</div>
 
+  <div id="tip" class="hide"><div><div id="tipBody"></div><button class="btn" id="tipOk" type="button">Entendi</button></div></div>
   <div id="over" class="hide"><div><h2 id="ovT">VITÓRIA</h2><p id="ovP"></p><button class="btn" id="bAgain" type="button">Revanche</button><button class="btn alt" id="bQuit" type="button">Sair</button></div></div>
 </div>
 
@@ -198,25 +209,40 @@ let ammo=MAG,reloading=false,lastShot=0,over=false;
 let model=null,boxes=[],detecting=false,aiFailed=false;
 let peer=null,conn=null,solo=false,actx=null;
 
-/* ---------- som e vibração ---------- */
-function audio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
-function snd(kind){if(!actx)return;try{const t=actx.currentTime,o=actx.createOscillator(),gn=actx.createGain();o.connect(gn);gn.connect(actx.destination);
-  if(kind==='shot'){const n=actx.createBufferSource(),b=actx.createBuffer(1,actx.sampleRate*.12,actx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);n.buffer=b;const ng=actx.createGain();ng.gain.value=.5;n.connect(ng);ng.connect(actx.destination);n.start(t);
-    o.type='square';o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(50,t+.1);gn.gain.setValueAtTime(.25,t);gn.gain.exponentialRampToValueAtTime(.001,t+.12)}
-  else if(kind==='hit'){o.type='triangle';o.frequency.setValueAtTime(1200,t);gn.gain.setValueAtTime(.2,t);gn.gain.exponentialRampToValueAtTime(.001,t+.08)}
-  else if(kind==='head'){o.type='triangle';o.frequency.setValueAtTime(1600,t);o.frequency.setValueAtTime(2200,t+.05);gn.gain.setValueAtTime(.25,t);gn.gain.exponentialRampToValueAtTime(.001,t+.15)}
-  else if(kind==='hurt'){o.type='sawtooth';o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(60,t+.25);gn.gain.setValueAtTime(.25,t);gn.gain.exponentialRampToValueAtTime(.001,t+.28)}
-  else if(kind==='empty'){o.type='square';o.frequency.setValueAtTime(900,t);gn.gain.setValueAtTime(.08,t);gn.gain.exponentialRampToValueAtTime(.001,t+.03)}
-  else if(kind==='reload'){o.type='square';o.frequency.setValueAtTime(400,t);o.frequency.setValueAtTime(700,t+.15);gn.gain.setValueAtTime(.1,t);gn.gain.exponentialRampToValueAtTime(.001,t+.25)}
-  o.start(t);o.stop(t+.3)}catch(e){}}
+/* ---------- som (WAV gerado no próprio celular, tocado por <audio>) ---------- */
+let muted=false,unlocked=false;const pools={};
+function wav(sec,fn){const sr=22050,n=Math.floor(sr*sec),b=new ArrayBuffer(44+n*2),d=new DataView(b);
+  const w=(o,t)=>{for(let i=0;i<t.length;i++)d.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');d.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,sr,true);d.setUint32(28,sr*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,n*2,true);
+  let lp=0;for(let i=0;i<n;i++){const t=i/sr;let x=fn(t,i,n);x=Math.max(-1,Math.min(1,x));d.setInt16(44+i*2,x*32767,true)}
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+const R=()=>Math.random()*2-1;
+function makeSounds(){
+  let lp=0;
+  const defs={
+    shot:[.32,t=>{lp+=(R()-lp)*.35;const crack=R()*Math.exp(-t*55),body=lp*Math.exp(-t*14)*1.6,thump=Math.sin(2*Math.PI*(70-60*t)*t)*Math.exp(-t*18)*1.2;return (crack*.9+body+thump)*.9},5],
+    hit:[.09,t=>Math.sin(2*Math.PI*1500*t)*Math.exp(-t*40)*.7,3],
+    head:[.2,t=>(Math.sin(2*Math.PI*(t<.06?1700:2400)*t))*Math.exp(-t*14)*.7,3],
+    hurt:[.3,t=>(Math.sin(2*Math.PI*(150-200*t)*t)*.8+R()*.3)*Math.exp(-t*9),3],
+    empty:[.05,t=>R()*Math.exp(-t*120)*.6,2],
+    reload:[.5,t=>(t<.08?R()*Math.exp(-t*80):t>.32&&t<.42?R()*Math.exp(-(t-.32)*70):0)*.8,2]
+  };
+  for(const k in defs){const [sec,fn,cnt]=defs[k],url=wav(sec,fn);pools[k]={i:0,a:Array.from({length:cnt},()=>{const a=new Audio(url);a.preload='auto';a.setAttribute('playsinline','');return a})}}
+}
+function audio(){
+  if(unlocked)return;unlocked=true;
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  if(!pools.shot)makeSounds();
+  for(const k in pools)for(const a of pools[k].a){try{a.muted=true;const p=a.play();if(p&&p.then)p.then(()=>{a.pause();a.currentTime=0;a.muted=false}).catch(()=>{a.muted=false});else{a.pause();a.muted=false}}catch(e){}}
+}
+function snd(k){if(muted||!pools[k])return;const P=pools[k],a=P.a[P.i++%P.a.length];try{a.currentTime=0;a.muted=false;a.volume=1;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+['touchend','click'].forEach(ev=>document.addEventListener(ev,audio,{passive:true}));
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 
 /* ---------- HUD ---------- */
 function bars(){
-  for(const [p,x] of [['me',me],['op',op]]){
-    $(p+'Sh').style.width=x.sh/SH*100+'%';$(p+'Hp').style.width=x.hp/HP*100+'%';
-    $(p+'V').textContent=x.sh>0?x.hp+' +'+x.sh:x.hp;$(p+'N').textContent=x.name;
-  }
+  $('meHp').style.width=me.hp/(HP+SH)*100+'%';$('meSh').style.width=me.sh/(HP+SH)*100+'%';
+  $('meV').textContent=me.hp+me.sh;$('life').classList.toggle('low',me.hp<=60);
   $('ammo').innerHTML=(reloading?'…':ammo)+'<small>/'+MAG+'</small>';
 }
 function feed(t){const d=document.createElement('div');d.textContent=t;$('feed').prepend(d);setTimeout(()=>d.remove(),4000);while($('feed').children.length>4)$('feed').lastChild.remove()}
@@ -231,7 +257,14 @@ async function startCam(){
     v.srcObject=s;await v.play().catch(()=>{});
     return true;
   }catch(e){
-    $('msg').textContent='Não consegui abrir a câmera. Abra no Safari e permita o acesso à câmera (o site precisa estar em https).';
+    const ua=navigator.userAgent,inApp=/Instagram|FBAN|FBAV|WhatsApp|Line\//i.test(ua);
+    let m;
+    if(inApp)m='Você abriu o link dentro de outro app (Instagram/WhatsApp). Toque nos três pontinhos e escolha "Abrir no Safari".';
+    else if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)m='Este navegador não libera a câmera. Abra o link no Safari.';
+    else if(e&&e.name==='NotAllowedError')m='A câmera foi bloqueada. No Safari, toque em "aA" na barra de endereço › Configurações do Site › Câmera › Permitir. Depois recarregue a página.';
+    else if(e&&e.name==='NotReadableError')m='A câmera está sendo usada por outro app. Feche os outros apps e tente de novo.';
+    else m='Não consegui abrir a câmera ('+(e&&e.name||'erro')+'). Recarregue a página e permita a câmera.';
+    $('msg').textContent=m;showTip('<h3>Câmera não abriu</h3><p>'+m+'</p>');
     return false;
   }
 }
@@ -243,7 +276,7 @@ async function loadAI(){
     if(!window.cocoSsd||!window.tf)throw 0;
     try{await tf.setBackend('webgl')}catch(e){}
     model=await cocoSsd.load({base:'lite_mobilenet_v2'});
-    $('ai').textContent='Mira inteligente ligada';
+    $('ai').textContent='Mira inteligente ligada';setTimeout(()=>$('ai').style.opacity=0,3000);
     loop();
   }catch(e){aiFailed=true;$('ai').textContent='Mira inteligente indisponível: use os botões "Pegou"';$('manual').classList.remove('hide')}
 }
@@ -300,14 +333,17 @@ function hit(k){
   dmgPop((k==='head'?'HEADSHOT ':'')+n,k==='head'?'#ffd23f':'#fff');
   if(solo){damage(op,n);bars();if(op.hp<=0)end(true);return}
   if(conn&&conn.open){conn.send({t:'hit',n,k});damage(op,n);bars()}
-  else feed('Sem conexão com '+op.name);
+  else feed('Ninguém na sala: o tiro não chegou');
 }
 function reload(){
   if(reloading||ammo===MAG)return;reloading=true;bars();snd('reload');$('gun').classList.add('reload');
   setTimeout(()=>{ammo=MAG;reloading=false;$('gun').classList.remove('reload');bars()},RELOAD);
 }
-$('fire').addEventListener('touchstart',e=>{e.preventDefault();shoot()},{passive:false});
-$('fire').addEventListener('mousedown',shoot);
+for(const b of [$('fire'),$('fire2')]){
+  b.addEventListener('touchstart',e=>{e.preventDefault();b.classList.add('on');shoot()},{passive:false});
+  b.addEventListener('touchend',e=>{e.preventDefault();b.classList.remove('on');audio()},{passive:false});
+  b.addEventListener('mousedown',shoot);
+}
 $('rel').onclick=()=>{audio();reload()};
 $('mHead').onclick=()=>{if(!over)hit('head')};
 $('mBody').onclick=()=>{if(!over)hit('body')};
@@ -359,7 +395,7 @@ function newPeer(id){
 }
 async function create(){
   audio();me.name=($('nm').value.trim()||'Jogador').slice(0,12);
-  if(!await startCam())return;
+  await startCam();
   $('msg').textContent='Criando sala…';
   for(let i=0;i<5;i++){
     const code=String(Math.floor(1000+Math.random()*9000));
@@ -374,7 +410,7 @@ async function create(){
 async function join(){
   audio();me.name=($('nm').value.trim()||'Jogador').slice(0,12);
   const code=$('cd').value.replace(/\D/g,'');if(code.length!==4){$('msg').textContent='Digite os 4 números da sala.';return}
-  if(!await startCam())return;
+  await startCam();
   $('msg').textContent='Entrando…';
   try{peer=await newPeer()}catch(e){$('msg').textContent='Sem conexão. Verifique a internet.';return}
   const c=peer.connect(PREFIX+code,{reliable:true});wire(c);
@@ -387,8 +423,23 @@ async function trainSolo(){
 }
 function startGame(){
   try{localStorage.setItem('lt-name',me.name)}catch(e){}
-  $('menu').classList.add('hide');$('game').classList.remove('hide');reset();loadAI();
+  $('menu').classList.add('hide');$('game').classList.remove('hide');reset();loadAI();setTimeout(checkRot,300);
 }
+function showTip(html){$('tipBody').innerHTML=html;$('tip').classList.remove('hide')}
+$('tipOk').onclick=()=>$('tip').classList.add('hide');
+const standalone=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
+function goFull(){
+  const el=document.documentElement,rf=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}
+  if(rf&&!/iPhone|iPod/.test(navigator.userAgent)){try{const p=rf.call(el);if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape')}catch(e){}}).catch(fullTip);return}catch(e){}}
+  fullTip();
+}
+function fullTip(){showTip('<h3>Tela cheia no iPhone</h3><p>O Safari do iPhone não deixa site nenhum ficar em tela cheia por botão. O jeito é instalar o jogo:</p><p>1. Toque em <b>Compartilhar</b> (o quadrado com a seta)<br>2. <b>Adicionar à Tela de Início</b><br>3. Abra o jogo pelo ícone novo: ele abre sem barras, em tela cheia.</p>')}
+$('fsB').onclick=goFull;
+$('sndB').onclick=()=>{muted=!muted;$('sndB').textContent=muted?'🔇':'🔊';if(!muted)snd('reload')};
+function checkRot(){if(!$('game').classList.contains('hide')&&innerHeight>innerWidth&&!sessionStorage.getItem('rotOk'))showTip('<div class="rot">📱</div><h3>Vire o celular de lado</h3><p>Segure deitado, como uma pistola: polegar direito no botão vermelho.</p>')}
+addEventListener('resize',()=>{if(innerWidth>innerHeight&&/Vire o celular/.test($('tipBody').innerHTML))$('tip').classList.add('hide')});
+$('tipOk').addEventListener('click',()=>{if(innerHeight>innerWidth)try{sessionStorage.setItem('rotOk','1')}catch(e){}});
 $('bCreate').onclick=create;$('bJoin').onclick=join;$('bSolo').onclick=trainSolo;
 $('bCancel').onclick=quit;
 try{$('nm').value=localStorage.getItem('lt-name')||''}catch(e){}
