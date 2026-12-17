@@ -313,7 +313,7 @@ onmessage=async e=>{const d=e.data;
   if(d.t==='init'){
     try{
       fs=await V.FilesetResolver.forVisionTasks('${MP}/wasm');
-      try{if(typeof OffscreenCanvas==='undefined')throw 0;lm=await make(fs,'GPU');mode='GPU'}catch(_){lm=await make(fs,'CPU');mode='CPU'}
+      lm=await make(fs,'CPU');mode='CPU';
       postMessage({t:'ready',mode});
     }catch(err){postMessage({t:'fail',e:String(err&&err.message||err)})}
   }else if(d.t==='frame'){
@@ -326,23 +326,57 @@ onmessage=async e=>{const d=e.data;
 };`;
 let worker=null,busy=false,lastSend=0,aiT0=0,aiTimer=0;
 const small=document.createElement('canvas'),sg=small.getContext('2d');
+let stage='',lastErr='',mainLm=null,mainBusy=false,stageTimer=0;
+function aiReady(where){ready=true;clearInterval(aiTimer);clearTimeout(stageTimer);aiStatus('mira: ligada');$('manual').classList.add('hide');
+  $('ai').style.opacity=1;$('ai').textContent='Mira pronta: fica vermelha no corpo dela, amarela na cabeça';setTimeout(()=>$('ai').style.opacity=0,3500);
+  if(where==='worker')loop();else mainLoop()}
+function aiManual(){if(ready)return;aiFailed=true;clearInterval(aiTimer);clearTimeout(stageTimer);aiStatus('mira: manual');
+  $('ai').style.opacity=1;$('ai').textContent='Mira automática não carregou'+(lastErr?' ('+lastErr.slice(0,70)+')':'')+'. Use "Pegou".';$('manual').classList.remove('hide')}
 function loadAI(){
-  if(worker||aiFailed||ready)return;
-  const fail=m=>{if(ready)return;aiFailed=true;clearInterval(aiTimer);aiStatus('mira: manual');try{worker&&worker.terminate()}catch(e){}worker=null;
-    $('ai').style.opacity=1;$('ai').textContent=m||'Mira automática não carregou: use "Pegou cabeça / corpo"';$('manual').classList.remove('hide')};
+  if(stage||ready)return;
+  aiT0=Date.now();
+  aiTimer=setInterval(()=>{if(ready||aiFailed)return clearInterval(aiTimer);aiStatus('mira: carregando '+Math.round((Date.now()-aiT0)/1000)+'s'+(stage==='main'?' (plano B)':''))},1000);
+  tryWorker();
+}
+/* plano A: Worker separado (não trava a tela) */
+function tryWorker(){
+  stage='worker';
+  const next=m=>{if(ready||stage!=='worker')return;lastErr=m||lastErr;try{worker&&worker.terminate()}catch(e){}worker=null;tryMain()};
   try{
-    if(!window.Worker||!window.createImageBitmap)return fail();
+    if(!window.Worker||!window.createImageBitmap)return next('sem worker');
     worker=new Worker(URL.createObjectURL(new Blob([WORKER_SRC],{type:'text/javascript'})));
-    worker.onerror=()=>fail();
+    worker.onerror=e=>next('worker: '+(e&&e.message||'erro'));
     worker.onmessage=e=>{const d=e.data;
-      if(d.t==='ready'){ready=true;clearInterval(aiTimer);aiStatus('mira: ligada');$('ai').textContent='Mira pronta: fica vermelha no corpo dela, amarela na cabeça';setTimeout(()=>$('ai').style.opacity=0,3500);loop()}
-      else if(d.t==='fail')fail();
+      if(d.t==='ready')aiReady('worker');
+      else if(d.t==='fail')next(d.e);
       else if(d.t==='det'){busy=false;poses=d.poses||[]}
     };
-    worker.postMessage({t:'init'});aiT0=Date.now();
-    aiTimer=setInterval(()=>{if(ready||aiFailed)return clearInterval(aiTimer);aiStatus('mira: carregando '+Math.round((Date.now()-aiT0)/1000)+'s')},1000);
-    setTimeout(()=>{if(!ready)fail('A mira demorou demais: use "Pegou cabeça / corpo"')},45000);
-  }catch(e){fail()}
+    worker.postMessage({t:'init'});
+    stageTimer=setTimeout(()=>next('demorou no worker'),30000);
+  }catch(e){next(String(e&&e.message||e))}
+}
+/* plano B: roda na própria tela (pode dar uns engasgos, mas funciona onde o Worker falha) */
+async function tryMain(){
+  stage='main';clearTimeout(stageTimer);
+  stageTimer=setTimeout(()=>{if(!ready){lastErr=lastErr||'demorou';aiManual()}},40000);
+  try{
+    const V=await import(MP+'/vision_bundle.mjs');
+    const fs=await V.FilesetResolver.forVisionTasks(MP+'/wasm');
+    const opts=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:d},runningMode:'VIDEO',numPoses:2,minPoseDetectionConfidence:.45,minPosePresenceConfidence:.45,minTrackingConfidence:.45});
+    try{mainLm=await V.PoseLandmarker.createFromOptions(fs,opts('GPU'))}catch(_){mainLm=await V.PoseLandmarker.createFromOptions(fs,opts('CPU'))}
+    if(!ready&&!aiFailed)aiReady('main');
+  }catch(e){lastErr=String(e&&e.message||e);aiManual()}
+}
+let lastMain=0;
+function mainLoop(){
+  if(!mainLm)return;
+  const now=performance.now();
+  if(now-lastMain>140&&v.readyState>=2&&!document.hidden&&v.videoWidth){
+    lastMain=now;
+    const k=v.videoWidth/256;small.width=256;small.height=Math.round(v.videoHeight/k);
+    try{sg.drawImage(v,0,0,small.width,small.height);const r=mainLm.detectForVideo(small,now);poses=(r.landmarks||[]).map(p=>p.map(q=>[q.x,q.y,q.visibility==null?1:q.visibility]))}catch(e){}
+  }
+  requestAnimationFrame(mainLoop);
 }
 function loop(){
   if(!worker)return;
