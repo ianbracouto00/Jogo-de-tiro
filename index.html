@@ -195,9 +195,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;backgrou
   <div id="over" class="hide"><div><h2 id="ovT">VITÓRIA</h2><p id="ovP"></p><button class="btn" id="bAgain" type="button">Revanche</button><button class="btn alt" id="bQuit" type="button">Sair</button></div></div>
 </div>
 
-<!-- bibliotecas: detecção de pessoas (TensorFlow.js + COCO-SSD) e conexão entre celulares (PeerJS) -->
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<!-- conexão entre celulares (PeerJS). A detecção de pessoas roda num Worker separado, pra tela nunca travar -->
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 (()=>{
@@ -272,24 +270,52 @@ async function startCam(){
 }
 
 /* ---------- mira inteligente (detecção de pessoas) ---------- */
-async function loadAI(){
-  if(model||aiFailed)return;
-  try{
-    if(!window.cocoSsd||!window.tf)throw 0;
-    try{await tf.setBackend('webgl')}catch(e){}
-    model=await cocoSsd.load({base:'lite_mobilenet_v2'});
-    $('ai').textContent='Mira inteligente ligada';setTimeout(()=>$('ai').style.opacity=0,3000);
-    loop();
-  }catch(e){aiFailed=true;$('ai').textContent='Mira inteligente indisponível: use os botões "Pegou"';$('manual').classList.remove('hide')}
-}
-async function loop(){
-  if(!model)return;
-  if(!detecting&&v.readyState>=2&&!document.hidden){
-    detecting=true;
-    try{const r=await model.detect(v,6,.4);boxes=r.filter(o=>o.class==='person').map(o=>o.bbox)}catch(e){}
-    detecting=false;
+const WORKER_SRC=`
+importScripts('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js','https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
+let m=null;
+onmessage=async e=>{const d=e.data;
+  if(d.t==='init'){
+    try{
+      let ok=false;try{ok=await tf.setBackend('webgl');await tf.ready()}catch(_){ok=false}
+      if(!ok){await tf.setBackend('cpu');await tf.ready()}
+      m=await cocoSsd.load({base:'lite_mobilenet_v2'});
+      postMessage({t:'ready',b:tf.getBackend()});
+    }catch(err){postMessage({t:'fail',e:String(err)})}
+  }else if(d.t==='frame'){
+    let boxes=[];
+    try{if(m){const r=await m.detect(d.img,6,.4);boxes=r.filter(o=>o.class==='person').map(o=>o.bbox)}}catch(_){}
+    try{d.img.close()}catch(_){}
+    postMessage({t:'det',boxes,k:d.k});
   }
-  setTimeout(()=>requestAnimationFrame(loop),60);
+};`;
+let worker=null,busy=false,lastSend=0;const small=document.createElement('canvas'),sg=small.getContext('2d');
+function loadAI(){
+  if(worker||aiFailed)return;
+  const fail=m=>{if(model)return;aiFailed=true;try{worker&&worker.terminate()}catch(e){}worker=null;$('ai').style.opacity=1;$('ai').textContent=m||'Mira inteligente indisponível: use os botões "Pegou"';$('manual').classList.remove('hide')};
+  try{
+    if(!window.Worker||!window.createImageBitmap)return fail();
+    worker=new Worker(URL.createObjectURL(new Blob([WORKER_SRC],{type:'text/javascript'})));
+    worker.onerror=()=>fail();
+    worker.onmessage=e=>{const d=e.data;
+      if(d.t==='ready'){model=true;$('ai').textContent='Mira inteligente ligada';setTimeout(()=>$('ai').style.opacity=0,3000);loop()}
+      else if(d.t==='fail')fail();
+      else if(d.t==='det'){busy=false;boxes=d.boxes.map(b=>[b[0]*d.k,b[1]*d.k,b[2]*d.k,b[3]*d.k])}
+    };
+    worker.postMessage({t:'init'});
+    setTimeout(()=>{if(!model)fail('A mira inteligente demorou demais: use os botões "Pegou"')},40000);
+  }catch(e){fail()}
+}
+function loop(){
+  if(!worker)return;
+  const now=performance.now();
+  if(!busy&&now-lastSend>110&&v.readyState>=2&&!document.hidden&&v.videoWidth){
+    const k=v.videoWidth/320;small.width=320;small.height=Math.round(v.videoHeight/k);
+    try{sg.drawImage(v,0,0,small.width,small.height);busy=true;lastSend=now;
+      createImageBitmap(small).then(img=>worker.postMessage({t:'frame',img,k},[img])).catch(()=>{busy=false});
+    }catch(e){busy=false}
+  }
+  if(busy&&now-lastSend>3000)busy=false;
+  requestAnimationFrame(loop);
 }
 /* mapeia o centro da tela para coordenadas do vídeo (object-fit: cover) */
 function aimPoint(){
@@ -440,7 +466,9 @@ function fullTip(){showTip('<h3>Tela cheia no iPhone</h3><p>O Safari do iPhone n
 let fsT=0;const fsGo=e=>{e.preventDefault();if(Date.now()-fsT<500)return;fsT=Date.now();goFull()};$('fsB').addEventListener('touchend',fsGo,{passive:false});$('fsB').addEventListener('click',fsGo);
 $('sndB').onclick=()=>{muted=!muted;$('sndB').textContent=muted?'🔇':'🔊';if(!muted)snd('reload')};
 function checkRot(){if(!$('game').classList.contains('hide')&&innerHeight>innerWidth&&!sessionStorage.getItem('rotOk'))showTip('<div class="rot">📱</div><h3>Vire o celular de lado</h3><p>Segure deitado, como uma pistola: polegar direito no botão vermelho.</p>')}
-addEventListener('resize',()=>{if(innerWidth>innerHeight&&/Vire o celular/.test($('tipBody').innerHTML))$('tip').classList.add('hide')});
+const rotFix=()=>{if(innerWidth>innerHeight&&/Vire o celular/.test($('tipBody').innerHTML))$('tip').classList.add('hide')};
+addEventListener('resize',rotFix);addEventListener('orientationchange',()=>setTimeout(rotFix,300));
+$('tip').addEventListener('touchend',e=>{if(e.target.id==='tip'||e.target.id==='tipOk'){e.preventDefault();if(e.target.id==='tipOk'&&innerHeight>innerWidth)try{sessionStorage.setItem('rotOk','1')}catch(_){}$('tip').classList.add('hide')}},{passive:false});
 $('tipOk').addEventListener('click',()=>{if(innerHeight>innerWidth)try{sessionStorage.setItem('rotOk','1')}catch(e){}});
 if(standalone())$('fsB').classList.add('hide');
 else if(/iPhone|iPod/.test(navigator.userAgent))$('install').classList.remove('hide');
