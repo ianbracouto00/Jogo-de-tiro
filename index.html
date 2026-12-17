@@ -238,7 +238,8 @@ const v=$('v'),fx=$('fx'),g=fx.getContext('2d');
 const me={name:'Você',hp:HP,sh:SH};
 const op={name:'Adversário',hp:HP,sh:SH};
 let ammo=MAG,reloading=false,lastShot=0,over=false,warnT=0,hits=0;
-let ready=false,aiFailed=false,poses=[];
+let ready=false,aiFailed=false,poses=[],posesT=0,detN=0,detT0=0,plan='';
+function gotPoses(p){if(p&&p.length){poses=p;posesT=performance.now()}else if(performance.now()-posesT>700)poses=[];detN++}
 let peer=null,conn=null,solo=false;
 
 /* ================= SOM (WAV gerado aqui, tocado por <audio>: funciona no iPhone) ================= */
@@ -307,7 +308,7 @@ const WORKER_SRC=`
 self.module={exports:{}};self.exports=self.module.exports;
 importScripts('${MP}/vision_bundle.cjs');
 const V=self.module.exports;let lm=null,mode='';
-async function make(fs,delegate){return V.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate},runningMode:'IMAGE',numPoses:2,minPoseDetectionConfidence:.45,minPosePresenceConfidence:.45,minTrackingConfidence:.45})}
+async function make(fs,delegate){return V.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate},runningMode:'IMAGE',numPoses:2,minPoseDetectionConfidence:.3,minPosePresenceConfidence:.3,minTrackingConfidence:.3})}
 let fs=null;
 onmessage=async e=>{const d=e.data;
   if(d.t==='init'){
@@ -327,7 +328,7 @@ onmessage=async e=>{const d=e.data;
 let worker=null,busy=false,lastSend=0,aiT0=0,aiTimer=0;
 const small=document.createElement('canvas'),sg=small.getContext('2d');
 let stage='',lastErr='',mainLm=null,mainBusy=false,stageTimer=0;
-function aiReady(where){ready=true;clearInterval(aiTimer);clearTimeout(stageTimer);aiStatus('mira: ligada');$('manual').classList.add('hide');
+function aiReady(where){plan=where==='worker'?'A':'B';detT0=performance.now();detN=0;setInterval(()=>{const sec=(performance.now()-detT0)/1000;aiStatus('mira '+plan+' · '+(detN/sec).toFixed(1)+'/s · '+poses.length+(poses.length===1?' pessoa':' pessoas'));if(sec>5){detT0=performance.now();detN=0}},1000);ready=true;clearInterval(aiTimer);clearTimeout(stageTimer);aiStatus('mira: ligada');$('manual').classList.add('hide');
   $('ai').style.opacity=1;$('ai').textContent='Mira pronta: fica vermelha no corpo dela, amarela na cabeça';setTimeout(()=>$('ai').style.opacity=0,3500);
   if(where==='worker')loop();else mainLoop()}
 function aiManual(){if(ready)return;aiFailed=true;clearInterval(aiTimer);clearTimeout(stageTimer);aiStatus('mira: manual');
@@ -349,7 +350,7 @@ function tryWorker(){
     worker.onmessage=e=>{const d=e.data;
       if(d.t==='ready')aiReady('worker');
       else if(d.t==='fail')next(d.e);
-      else if(d.t==='det'){busy=false;poses=d.poses||[]}
+      else if(d.t==='det'){busy=false;gotPoses(d.poses)}
     };
     worker.postMessage({t:'init'});
     stageTimer=setTimeout(()=>next('demorou no worker'),30000);
@@ -362,7 +363,7 @@ async function tryMain(){
   try{
     const V=await import(MP+'/vision_bundle.mjs');
     const fs=await V.FilesetResolver.forVisionTasks(MP+'/wasm');
-    const opts=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:d},runningMode:'VIDEO',numPoses:2,minPoseDetectionConfidence:.45,minPosePresenceConfidence:.45,minTrackingConfidence:.45});
+    const opts=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:d},runningMode:'VIDEO',numPoses:2,minPoseDetectionConfidence:.3,minPosePresenceConfidence:.3,minTrackingConfidence:.3});
     try{mainLm=await V.PoseLandmarker.createFromOptions(fs,opts('GPU'))}catch(_){mainLm=await V.PoseLandmarker.createFromOptions(fs,opts('CPU'))}
     if(!ready&&!aiFailed)aiReady('main');
   }catch(e){lastErr=String(e&&e.message||e);aiManual()}
@@ -371,10 +372,10 @@ let lastMain=0;
 function mainLoop(){
   if(!mainLm)return;
   const now=performance.now();
-  if(now-lastMain>140&&v.readyState>=2&&!document.hidden&&v.videoWidth){
+  if(now-lastMain>230&&v.readyState>=2&&!document.hidden&&v.videoWidth){
     lastMain=now;
-    const k=v.videoWidth/256;small.width=256;small.height=Math.round(v.videoHeight/k);
-    try{sg.drawImage(v,0,0,small.width,small.height);const r=mainLm.detectForVideo(small,now);poses=(r.landmarks||[]).map(p=>p.map(q=>[q.x,q.y,q.visibility==null?1:q.visibility]))}catch(e){}
+    const k=v.videoWidth/192;small.width=192;small.height=Math.round(v.videoHeight/k);
+    try{sg.drawImage(v,0,0,small.width,small.height);const r=mainLm.detectForVideo(small,now);gotPoses((r.landmarks||[]).map(p=>p.map(q=>[q.x,q.y,q.visibility==null?1:q.visibility])))}catch(e){}
   }
   requestAnimationFrame(mainLoop);
 }
@@ -392,7 +393,7 @@ function loop(){
 
 /* geometria: transforma pontos do corpo (0..1 do vídeo) em pontos da tela */
 function view(){const W=innerWidth,H=innerHeight,vw=v.videoWidth||W,vh=v.videoHeight||H,s=Math.max(W/vw,H/vh);return{W,H,vw,vh,s,ox:(W-vw*s)/2,oy:(H-vh*s)/2}}
-function P(p,i,V){const q=p[i];return q?{x:q[0]*V.vw*V.s+V.ox,y:q[1]*V.vh*V.s+V.oy,ok:q[2]>.35}:{ok:false}}
+function P(p,i,V){const q=p[i];return q?{x:q[0]*V.vw*V.s+V.ox,y:q[1]*V.vh*V.s+V.oy,ok:q[2]>.2}:{ok:false}}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function inPoly(pt,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.y>pt.y)!==(b.y>pt.y)&&pt.x<(b.x-a.x)*(pt.y-a.y)/(b.y-a.y)+a.x)c=!c}return c}
 function grow(poly,f){const cx=poly.reduce((s,p)=>s+p.x,0)/poly.length,cy=poly.reduce((s,p)=>s+p.y,0)/poly.length;return poly.map(p=>({x:cx+(p.x-cx)*f,y:cy+(p.y-cy)*f}))}
@@ -428,6 +429,7 @@ function drawFx(){
   const dpr=devicePixelRatio||1;
   if(fx.width!==Math.round(innerWidth*dpr)){fx.width=Math.round(innerWidth*dpr);fx.height=Math.round(innerHeight*dpr)}
   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,innerWidth,innerHeight);
+  if(ready){const V=view();g.fillStyle='rgba(255,255,255,.75)';for(const p of poses)for(const i of [0,11,12,23,24,25,26]){const q=P(p,i,V);if(q.ok){g.beginPath();g.arc(q.x,q.y,3.5,0,7);g.fill()}}}
   const t=target();$('cross').className=t?(t.k==='head'?'head':'lock'):'';
   if(t){const [x1,y1,x2,y2]=t.z.box,c=Math.min(24,(x2-x1)/4);g.strokeStyle=t.k==='head'?'#ffd23f':'#ff2d3d';g.lineWidth=3;g.beginPath();
     g.moveTo(x1,y1+c);g.lineTo(x1,y1);g.lineTo(x1+c,y1);g.moveTo(x2-c,y1);g.lineTo(x2,y1);g.lineTo(x2,y1+c);
