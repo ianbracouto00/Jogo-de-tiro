@@ -74,7 +74,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;backgrou
 #feed{position:absolute;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 8px);text-align:right;font-size:13px;pointer-events:none;max-width:60%}
 #feed div{background:var(--panel);padding:3px 8px;border-radius:8px;margin-bottom:4px;animation:fd 4s forwards}
 @keyframes fd{0%,80%{opacity:1}100%{opacity:0}}
-#dmg{position:absolute;left:50%;top:42%;transform:translateX(-50%);font-size:34px;font-weight:700;pointer-events:none;text-shadow:0 2px 4px #000;opacity:0}
+#dmg{position:absolute;left:50%;top:30%;transform:translateX(-50%);font-size:30px;white-space:nowrap;font-weight:700;pointer-events:none;text-shadow:0 2px 4px #000;opacity:0}
 #dmg.on{animation:dm .8s ease-out}
 @keyframes dm{0%{opacity:1;transform:translate(-50%,0) scale(1.3)}100%{opacity:0;transform:translate(-50%,-60px) scale(1)}}
 
@@ -90,13 +90,15 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;backgrou
 .fireB:active,.fireB.on{transform:scale(.92);background:rgba(255,45,61,.85)}
 .fireB svg{width:44px;height:44px}
 #fire{right:calc(env(safe-area-inset-right) + 18px);bottom:50%;width:104px;height:104px}
+#hits{position:absolute;left:calc(env(safe-area-inset-left) + 22px);bottom:calc(env(safe-area-inset-bottom) + 60px);font-size:18px;font-weight:700;text-shadow:0 2px 4px #000;pointer-events:none}
+#cross.hitc i{background:var(--red);box-shadow:0 0 8px var(--red)}
 #ammo{position:absolute;left:calc(env(safe-area-inset-left) + 22px);bottom:calc(env(safe-area-inset-bottom) + 16px);font-size:30px;font-weight:700;text-shadow:0 2px 4px #000;pointer-events:none}
 #ammo small{font-size:16px;color:#ccc}
 #rel{position:absolute;left:calc(env(safe-area-inset-left) + 112px);bottom:calc(env(safe-area-inset-bottom) + 20px);height:40px;padding:0 14px;border-radius:20px;border:2px solid rgba(255,255,255,.7);background:var(--panel);color:#fff;font-weight:700;font-size:14px}
 #tools{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);opacity:.75;display:flex;gap:8px}
 #tools{z-index:5}
 #tools button{width:46px;height:46px;cursor:pointer;border-radius:50%;border:0;background:var(--panel);color:#fff;font-size:17px;display:grid;place-items:center;padding:0}
-#manual{position:absolute;left:calc(env(safe-area-inset-left) + 22px);bottom:calc(env(safe-area-inset-bottom) + 70px);display:flex;gap:8px}
+#manual{position:absolute;left:calc(env(safe-area-inset-left) + 22px);bottom:calc(env(safe-area-inset-bottom) + 96px);display:flex;gap:8px}
 #manual button{height:40px;padding:0 12px;border-radius:20px;border:2px solid rgba(255,255,255,.7);background:var(--panel);color:#fff;font-weight:700;font-size:13px}
 #tip{position:absolute;inset:0;z-index:15;background:rgba(0,0,0,.88);display:grid;place-items:center;text-align:center;padding:24px}
 #tip h3{font-size:26px;margin:0 0 8px}#tip p{color:#ccc;margin:0 0 14px;line-height:1.45}
@@ -187,6 +189,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;backgrou
 
   <button id="fire" class="fireB" type="button" aria-label="Atirar"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="15" fill="none" stroke="#fff" stroke-width="3"/><path d="M24 2v12M24 34v12M2 24h12M34 24h12" stroke="#fff" stroke-width="3"/><circle cx="24" cy="24" r="3" fill="#fff"/></svg></button>
   <button id="rel" type="button">RECARREGAR</button>
+  <div id="hits">🎯 0</div>
   <div id="ammo">30<small>/30</small></div>
   <div id="manual" class="hide"><button id="mHead" type="button">Pegou cabeça</button><button id="mBody" type="button">Pegou corpo</button></div>
   <div id="ai">Carregando a mira inteligente…</div>
@@ -205,7 +208,7 @@ const v=$('v'),fx=$('fx'),g=fx.getContext('2d');
 
 const me={name:'Você',hp:HP,sh:SH};
 const op={name:'Adversário',hp:HP,sh:SH};
-let ammo=MAG,reloading=false,lastShot=0,over=false;
+let ammo=MAG,reloading=false,lastShot=0,over=false,warnT=0,hits=0;
 let model=null,boxes=[],detecting=false,aiFailed=false;
 let peer=null,conn=null,solo=false,actx=null;
 
@@ -248,7 +251,10 @@ function bars(){
 function feed(t){const d=document.createElement('div');d.textContent=t;$('feed').prepend(d);setTimeout(()=>d.remove(),4000);while($('feed').children.length>4)$('feed').lastChild.remove()}
 function dmgPop(t,c){const d=$('dmg');d.textContent=t;d.style.color=c;d.classList.remove('on');void d.offsetWidth;d.classList.add('on')}
 function damage(x,n){const s=Math.min(x.sh,n);x.sh-=s;x.hp=Math.max(0,x.hp-(n-s));return s}
-function net(t){$('net').textContent=t}
+let netTxt='',aiTxt='mira: carregando',aiT0=0,aiTimer=0;
+function net(t){netTxt=t;paintNet()}
+function paintNet(){$('net').textContent=(netTxt?netTxt+' · ':'')+aiTxt}
+function aiStatus(t){aiTxt=t;paintNet()}
 
 /* ---------- câmera ---------- */
 async function startCam(){
@@ -283,7 +289,7 @@ onmessage=async e=>{const d=e.data;
     }catch(err){postMessage({t:'fail',e:String(err)})}
   }else if(d.t==='frame'){
     let boxes=[];
-    try{if(m){const r=await m.detect(d.img,6,.4);boxes=r.filter(o=>o.class==='person').map(o=>o.bbox)}}catch(_){}
+    try{if(m){const r=await m.detect(d.img,6,.3);boxes=r.filter(o=>o.class==='person').map(o=>o.bbox)}}catch(_){}
     try{d.img.close()}catch(_){}
     postMessage({t:'det',boxes,k:d.k});
   }
@@ -291,18 +297,19 @@ onmessage=async e=>{const d=e.data;
 let worker=null,busy=false,lastSend=0;const small=document.createElement('canvas'),sg=small.getContext('2d');
 function loadAI(){
   if(worker||aiFailed)return;
-  const fail=m=>{if(model)return;aiFailed=true;try{worker&&worker.terminate()}catch(e){}worker=null;$('ai').style.opacity=1;$('ai').textContent=m||'Mira inteligente indisponível: use os botões "Pegou"';$('manual').classList.remove('hide')};
+  const fail=m=>{if(model)return;aiFailed=true;clearInterval(aiTimer);aiStatus('mira: manual');try{worker&&worker.terminate()}catch(e){}worker=null;$('ai').style.opacity=1;$('ai').textContent=m||'Mira inteligente indisponível: use os botões "Pegou"';$('manual').classList.remove('hide')};
   try{
     if(!window.Worker||!window.createImageBitmap)return fail();
     worker=new Worker(URL.createObjectURL(new Blob([WORKER_SRC],{type:'text/javascript'})));
     worker.onerror=()=>fail();
     worker.onmessage=e=>{const d=e.data;
-      if(d.t==='ready'){model=true;$('ai').textContent='Mira inteligente ligada';setTimeout(()=>$('ai').style.opacity=0,3000);loop()}
+      if(d.t==='ready'){model=true;clearInterval(aiTimer);aiStatus('mira: ligada');$('ai').textContent='Mira pronta! Ela fica vermelha em cima da pessoa';setTimeout(()=>$('ai').style.opacity=0,3500);loop()}
       else if(d.t==='fail')fail();
       else if(d.t==='det'){busy=false;boxes=d.boxes.map(b=>[b[0]*d.k,b[1]*d.k,b[2]*d.k,b[3]*d.k])}
     };
-    worker.postMessage({t:'init'});
-    setTimeout(()=>{if(!model)fail('A mira inteligente demorou demais: use os botões "Pegou"')},40000);
+    worker.postMessage({t:'init'});aiT0=Date.now();
+    aiTimer=setInterval(()=>{if(model||aiFailed)return clearInterval(aiTimer);aiStatus('mira: carregando '+Math.round((Date.now()-aiT0)/1000)+'s')},1000);
+    setTimeout(()=>{if(!model)fail('A mira demorou demais: marque o acerto nos botões "Pegou"')},25000);
   }catch(e){fail()}
 }
 function loop(){
@@ -326,7 +333,7 @@ function aimPoint(){
 function target(){
   const a=aimPoint();let res=null;
   for(const b of boxes){
-    const [x,y,w,h]=b,px=w*.05;
+    const [x,y,w,h]=b,px=w*.12;
     if(a.x>=x-px&&a.x<=x+w+px&&a.y>=y&&a.y<=y+h){const k=a.y<y+h*.18?'head':'body';if(!res||k==='head')res={k,b}}
   }
   return res;
@@ -352,15 +359,18 @@ function shoot(){
   const gun=$('gun');gun.classList.add('kick');setTimeout(()=>gun.classList.remove('kick'),70);
   const cr=$('cross');cr.classList.add('kick');setTimeout(()=>cr.classList.remove('kick'),90);
   if(model){const t=target();if(t)hit(t.k)}
+  else if(!aiFailed&&now-warnT>4000){warnT=now;feed('Mira ainda carregando: esse tiro não conta')}
   if(ammo===0)setTimeout(reload,300);
 }
 function hit(k){
   const n=k==='head'?HEAD:BODY;
   setTimeout(()=>{snd(k==='head'?'head':'hit')},40);
   const hm=$('hitm');hm.querySelector('path').setAttribute('stroke',k==='head'?'#ffd23f':'#fff');hm.classList.remove('on');void hm.offsetWidth;hm.classList.add('on');
-  dmgPop((k==='head'?'HEADSHOT ':'')+n,k==='head'?'#ffd23f':'#fff');
+  hits++;$('hits').textContent='🎯 '+hits;
+  dmgPop(k==='head'?'HEADSHOT −'+n:'ACERTOU −'+n,k==='head'?'#ffd23f':'#fff');buzz(60);
+  const cr2=$('cross');cr2.classList.add('hitc');setTimeout(()=>cr2.classList.remove('hitc'),250);
   if(solo){damage(op,n);bars();if(op.hp<=0)end(true);return}
-  if(conn&&conn.open){conn.send({t:'hit',n,k});damage(op,n);bars()}
+  if(conn&&conn.open){const hadSh=op.sh>0;conn.send({t:'hit',n,k});damage(op,n);bars();if(hadSh&&op.sh===0)feed('Escudo de '+op.name+' quebrou!')}
   else feed('Ninguém na sala: o tiro não chegou');
 }
 function reload(){
@@ -393,7 +403,7 @@ function end(win){
   $('ovT').textContent=win?'VITÓRIA':'DERRUBADO';$('ovT').style.color=win?'var(--gold)':'var(--red)';
   $('ovP').textContent=win?'Você derrubou '+op.name+'!':op.name+' venceu essa. Revanche?';
 }
-function reset(){me.hp=HP;me.sh=SH;op.hp=HP;op.sh=SH;ammo=MAG;reloading=false;over=false;$('over').classList.add('hide');bars()}
+function reset(){hits=0;$('hits').textContent='🎯 0';me.hp=HP;me.sh=SH;op.hp=HP;op.sh=SH;ammo=MAG;reloading=false;over=false;$('over').classList.add('hide');bars()}
 $('bAgain').onclick=()=>{audio();reset();if(conn&&conn.open)conn.send({t:'again'});sendState()};
 $('bQuit').onclick=quit;$('menuB').onclick=()=>{if(confirm('Sair da partida?'))quit()};
 function quit(){try{conn&&conn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}conn=null;peer=null;solo=false;reset();
